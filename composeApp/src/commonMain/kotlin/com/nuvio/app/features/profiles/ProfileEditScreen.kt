@@ -331,10 +331,12 @@ fun ProfileEditScreen(
         }
 
         if (!isNew && (currentProfile?.profileIndex ?: 0) > 1) {
+            val isPinLocked = currentProfile?.pinEnabled == true
             item {
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(
-                    onClick = { showDeleteConfirm = true },
+                    onClick = { if (!isPinLocked) showDeleteConfirm = true },
+                    enabled = !isPinLocked,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
@@ -342,12 +344,24 @@ fun ProfileEditScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
                         contentColor = MaterialTheme.colorScheme.error,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                     ),
                 ) {
                     Text(
                         text = stringResource(Res.string.profile_delete_title),
                         style = MaterialTheme.typography.titleMedium,
                         textAlign = TextAlign.Center,
+                    )
+                }
+                if (isPinLocked) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Remove the PIN lock before deleting this profile.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
@@ -366,9 +380,12 @@ fun ProfileEditScreen(
         dismissText = stringResource(Res.string.action_cancel),
         onConfirm = {
             showDeleteConfirm = false
-            scope.launch {
-                currentProfile?.let { ProfileRepository.deleteProfile(it.profileIndex) }
-                onBack()
+            val target = currentProfile
+            if (target != null && target.profileIndex > 1 && !target.pinEnabled) {
+                scope.launch {
+                    ProfileRepository.deleteProfile(target.profileIndex)
+                    onBack()
+                }
             }
         },
         onDismiss = { showDeleteConfirm = false },

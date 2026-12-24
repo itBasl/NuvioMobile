@@ -80,7 +80,17 @@ fun ProfileSelectionScreen(
     val profileState by ProfileRepository.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var pinDialogProfile by remember { mutableStateOf<NuvioProfile?>(null) }
+    var addProfilePinProfile by remember { mutableStateOf<NuvioProfile?>(null) }
     var isEditMode by remember { mutableStateOf(false) }
+    val primaryLockedProfile = profileState.profiles.find { it.profileIndex == 1 && it.pinEnabled }
+    val onAddProfileClick: () -> Unit = {
+        val lockedPrimary = profileState.profiles.find { it.profileIndex == 1 && it.pinEnabled }
+        if (lockedPrimary != null) {
+            addProfilePinProfile = lockedPrimary
+        } else {
+            onAddProfile()
+        }
+    }
 
     LaunchedEffect(startupUnlockProfileIndex) {
         if (startupUnlockProfileIndex != null && interactionEnabled && !isEditMode) {
@@ -196,7 +206,7 @@ fun ProfileSelectionScreen(
                                 AddProfileCard(
                                     animDelay = currentIndex * 80,
                                     enabled = interactionEnabled,
-                                    onClick = onAddProfile,
+                                    onClick = onAddProfileClick,
                                 )
                             }
                         }
@@ -232,7 +242,7 @@ fun ProfileSelectionScreen(
                                         AddProfileCard(
                                             animDelay = currentIndex * 80,
                                             enabled = interactionEnabled,
-                                            onClick = onAddProfile,
+                                            onClick = onAddProfileClick,
                                         )
                                     }
                                     index++
@@ -306,6 +316,20 @@ fun ProfileSelectionScreen(
                 }
             },
             onDismiss = { pinDialogProfile = null },
+        )
+    }
+
+    addProfilePinProfile?.let { primaryProfile ->
+        PinEntryDialog(
+            profileName = primaryProfile.name,
+            onVerify = { pin -> ProfileRepository.verifyPin(primaryProfile.profileIndex, pin) },
+            onVerified = {
+                addProfilePinProfile = null
+                if (interactionEnabled) {
+                    onAddProfile()
+                }
+            },
+            onDismiss = { addProfilePinProfile = null },
         )
     }
 }

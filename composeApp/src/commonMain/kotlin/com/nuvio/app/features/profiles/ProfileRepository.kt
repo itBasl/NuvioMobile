@@ -331,6 +331,11 @@ object ProfileRepository {
     }
 
     suspend fun deleteProfile(profileIndex: Int) {
+        val targetProfile = _state.value.profiles.find { it.profileIndex == profileIndex }
+        if (profileIndex == 1 || targetProfile?.pinEnabled == true) {
+            log.w { "Refused to delete protected profile $profileIndex" }
+            return
+        }
         if (AuthRepository.state.value.isAnonymous) {
             val remaining = _state.value.profiles.filter { it.profileIndex != profileIndex }
             ProfilePinCacheStorage.removePayload(profileIndex)
