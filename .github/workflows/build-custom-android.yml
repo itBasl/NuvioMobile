@@ -1,0 +1,44 @@
+name: Build Custom Android Phone APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Build fullDebug Android Phone APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Configure official Nuvio server
+        run: |
+          cat <<'EOF' > local.properties
+          NUVIO_SUPABASE_URL=https://api.nuvio.tv
+          NUVIO_SUPABASE_ANON_KEY=sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN
+          NUVIO_SUPABASE_FALLBACK_URL=
+          EOF
+
+      - name: Build Android Phone APK
+        run: ./gradlew :androidApp:assembleFullDebug --no-daemon --stacktrace
+
+      - name: Upload Android Phone APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuvio-custom-android-phone-apk
+          path: androidApp/build/outputs/apk/full/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
