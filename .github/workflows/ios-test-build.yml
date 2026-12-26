@@ -22,8 +22,8 @@ concurrency:
 jobs:
   build:
     name: Build unsigned full ${{ inputs.configuration }} IPA
-    runs-on: macos-26-intel
-    timeout-minutes: 360
+    runs-on: macos-latest
+    timeout-minutes: ${{ inputs.configuration == 'Release' && 120 || 60 }}
     env:
       GRADLE_OPTS: -Dfile.encoding=UTF-8
       IOS_CONFIGURATION: ${{ inputs.configuration }}
@@ -34,19 +34,19 @@ jobs:
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Set up Java
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Cache Kotlin Native
-        uses: actions/cache@v5
+        uses: actions/cache@v4
         with:
           path: ~/.konan
           key: konan-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('gradle/libs.versions.toml') }}
@@ -63,17 +63,19 @@ jobs:
           if [[ -n "${RELEASE_PROPERTIES_BASE64}" ]]; then
             printf '%s' "${RELEASE_PROPERTIES_BASE64}" | base64 --decode > local.properties
             sed -i '' -E '/^[[:space:]]*(sdk\.dir|NUVIO_RELEASE_STORE_FILE)[[:space:]]*=/d' local.properties
+            echo "Loaded local.properties from secret."
           else
-            cat <<'EOF' > local.properties
-          NUVIO_SUPABASE_URL=https://api.nuvio.tv
-          NUVIO_SUPABASE_ANON_KEY=sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN
-          NUVIO_SUPABASE_FALLBACK_URL=
-          EOF
+            printf '%s\n' \
+              "NUVIO_SUPABASE_URL=https://api.nuvio.tv" \
+              "NUVIO_SUPABASE_ANON_KEY=sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN" \
+              "NUVIO_SUPABASE_FALLBACK_URL=" > local.properties
             echo "Configured official Nuvio server in local.properties."
           fi
 
       - name: Prepare iOS dependencies
-        run: ./scripts/prepare-ios-dependencies.sh
+        run: |
+          chmod +x ./scripts/prepare-ios-dependencies.sh ./scripts/build-ios-ipa.sh
+          ./scripts/prepare-ios-dependencies.sh
 
       - name: Build unsigned full ${{ inputs.configuration }} IPA
         run: |
@@ -111,7 +113,7 @@ jobs:
           } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Upload test IPA
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: nuvio-test-${{ inputs.configuration }}-ipa-${{ github.sha }}
           path: build/ios-ipa/*.ipa
