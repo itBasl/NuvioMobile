@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -75,6 +76,7 @@ object ProfileRepository {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val log = Logger.withTag("ProfileRepository")
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+    private val profileSwitchMutex = Mutex()
     private val profileCreationMutex = Mutex()
     private fun localizedString(resource: StringResource): String = runBlocking { getString(resource) }
 
@@ -173,7 +175,15 @@ object ProfileRepository {
         }
     }
 
-    fun selectProfile(profileIndex: Int) {
+    suspend fun switchToProfile(profileIndex: Int) {
+        profileSwitchMutex.withLock {
+            withContext(Dispatchers.Default) {
+                selectProfile(profileIndex)
+            }
+        }
+    }
+
+    private fun selectProfile(profileIndex: Int) {
         activeProfileIndex = profileIndex
         CustomPosterUrlRepository.onProfileChanged()
         val selectedProfile = _state.value.profiles.find { it.profileIndex == profileIndex }
@@ -331,9 +341,12 @@ object ProfileRepository {
     }
 
     suspend fun deleteProfile(profileIndex: Int) {
-        val targetProfile = _state.value.profiles.find { it.profileIndex == profileIndex }
-        if (profileIndex == 1 || targetProfile?.pinEnabled == true) {
-            log.w { "Refused to delete protected profile $profileIndex" }
+        if (profileIndex == 1) {
+            log.w { "Refusing to delete primary profile" }
+            return
+        }
+        if (_state.value.profiles.find { it.profileIndex == profileIndex }?.pinEnabled == true) {
+            log.w { "Refusing to delete PIN-locked profile $profileIndex" }
             return
         }
         if (AuthRepository.state.value.isAnonymous) {

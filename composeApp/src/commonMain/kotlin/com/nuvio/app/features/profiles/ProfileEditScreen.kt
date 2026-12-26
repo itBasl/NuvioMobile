@@ -40,7 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil3.compose.AsyncImage
+import com.nuvio.app.core.ui.NuvioAsyncImage as AsyncImage
+import com.nuvio.app.core.auth.AuthRepository
+import com.nuvio.app.core.auth.AuthState
 import com.nuvio.app.core.ui.NuvioInputField
 import com.nuvio.app.core.ui.NuvioPrimaryButton
 import com.nuvio.app.core.ui.NuvioScreen
@@ -335,7 +337,9 @@ fun ProfileEditScreen(
             item {
                 Spacer(modifier = Modifier.height(8.dp))
                 Button(
-                    onClick = { if (!isPinLocked) showDeleteConfirm = true },
+                    onClick = {
+                        if (!isPinLocked) showDeleteConfirm = true
+                    },
                     enabled = !isPinLocked,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -344,8 +348,8 @@ fun ProfileEditScreen(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
                         contentColor = MaterialTheme.colorScheme.error,
-                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
-                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                     ),
                 ) {
                     Text(
@@ -380,12 +384,11 @@ fun ProfileEditScreen(
         dismissText = stringResource(Res.string.action_cancel),
         onConfirm = {
             showDeleteConfirm = false
-            val target = currentProfile
-            if (target != null && target.profileIndex > 1 && !target.pinEnabled) {
-                scope.launch {
-                    ProfileRepository.deleteProfile(target.profileIndex)
-                    onBack()
-                }
+            scope.launch {
+                val target = currentProfile ?: return@launch
+                if (target.pinEnabled) return@launch
+                ProfileRepository.deleteProfile(target.profileIndex)
+                onBack()
             }
         },
         onDismiss = { showDeleteConfirm = false },
