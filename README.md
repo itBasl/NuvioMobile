@@ -3,50 +3,68 @@
   <img src="https://nuvio.tv/assets/nuvio-app-logo-wordmark.webp" alt="Nuvio" width="320" />
 
   <p>
-    A free, open-source media app for your phone, your desktop, and the TV you already own.
+    A free, open-source media app for Windows, macOS, and Linux.
     <br />
     Bring your own sources. Nuvio turns them into a library with artwork, ratings, subtitles, and your place saved on every screen.
   </p>
 
-  [Website](https://nuvio.tv) · [GitHub releases](https://github.com/NuvioMedia/NuvioMobile/releases/latest) · [Support Nuvio](https://nuvio.tv/support)
+  [Website](https://nuvio.tv) · [GitHub releases](https://github.com/NuvioMedia/NuvioDesktop/releases/latest) · [Support Nuvio](https://nuvio.tv/support)
 
 </div>
 
-## Get Nuvio Mobile
+## Get Nuvio Desktop
 
-- [Android on Google Play](https://play.google.com/store/apps/details?id=com.nuvio.app)
-- [Android APK](https://github.com/NuvioMedia/NuvioMobile/releases/latest)
-- iOS via AltStore or SideStore: add [this source URL](https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store.json) in the app's Sources section, then install Nuvio.
-- iOS beta builds: add [the beta source URL](https://raw.githubusercontent.com/NuvioMedia/NuvioMobile/cmp-rewrite/store-beta.json) instead to get pre-releases as well.
+Download the latest build from [GitHub Releases](https://github.com/NuvioMedia/NuvioDesktop/releases/latest).
+
+- Windows: MSI installer
+- macOS: DMG installer
+- Linux: DEB, RPM, Flatpak, or AppImage
 
 ## Build from source
 
 ```bash
-git clone https://github.com/NuvioMedia/NuvioMobile.git
-cd NuvioMobile
+git clone https://github.com/NuvioMedia/NuvioDesktop.git
+cd NuvioDesktop
 ```
 
-### Android
-
-Android development requires Android Studio and the Android SDK.
+### Run the app
 
 ```bash
-./gradlew :androidApp:assembleFullDebug
+./gradlew :composeApp:run
 ```
 
-### iOS
+On Windows PowerShell:
 
-iOS development requires macOS and Xcode.
+```powershell
+.\gradlew.bat :composeApp:run
+```
+
+### Package the app
+
+Build a release package for the current host:
 
 ```bash
-env NUVIO_IOS_DISTRIBUTION=full xcodebuild \
-  -project iosApp/iosApp.xcodeproj \
-  -scheme iosApp \
-  -configuration Debug \
-  -sdk iphonesimulator \
-  -derivedDataPath build/ios-derived-full-simulator \
-  CODE_SIGNING_ALLOWED=NO \
-  build
+./gradlew :composeApp:packageReleaseDistributionForCurrentOS
+```
+
+For platform-specific packaging:
+
+Windows PowerShell:
+
+```powershell
+.\gradlew.bat :composeApp:packageReleaseMsi --rerun-tasks
+```
+
+macOS:
+
+```bash
+./scripts/build-macos-release-dmgs.sh --package-only
+```
+
+Linux:
+
+```bash
+./gradlew :composeApp:packageReleaseDeb
 ```
 
 The shared app is built with Kotlin Multiplatform and Compose Multiplatform.
